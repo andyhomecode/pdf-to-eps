@@ -31,6 +31,7 @@ EMAIL_PDF = os.path.join(FIXTURES, "email.pdf")
 NOTICE_PDF = os.path.join(FIXTURES, "notice.pdf")
 WEBPAGE_PDF = os.path.join(FIXTURES, "webpage.pdf")
 NOTES_PDF = os.path.join(FIXTURES, "notes-mac.pdf")
+LIST_PDF = os.path.join(FIXTURES, "list.pdf")
 
 
 def argv(copies="1", options=""):
@@ -323,6 +324,18 @@ class TestLayout(unittest.TestCase):
         # A nested item's wrapped lines hang under its text
         para = f.Para([("○", False)] + [(w, False) for w in "aa bb cc".split()], "", False, False, 2, 8, 2)
         self.assertEqual([pl.text for pl in para.lines()], ["  ○ aa", "    bb", "    cc"])
+
+    def test_list_markers_drawn_apart(self):
+        # Browsers and Notes draw each "•" or "1." as its own piece of text,
+        # a wide gap left of the item. It stays with its item.
+        text = preview(LIST_PDF, "PrintTitle=false PageSize=Letter")
+        self.assertIn("* 12 oz fresh cranberries\n* 1 small onion\n", text)
+        self.assertIn("2. Add everything else and mix.\n", text)
+        self.assertIn("* It is shocking pink, and it tastes great with", text.replace("\n  ", " "))
+        self.assertIn("point of it, so make plenty.\n* Make it the day before", text.replace("\n  ", " "))
+        # One-line quotes stay one per line, however close one comes to the longest
+        self.assertIn('like they used to."\n"Whatever happened', text)
+        self.assertIn('anymore."\n"That\'s how they get you."', text)
 
     def test_textbook(self):
         text = preview(TEXTBOOK_PDF)

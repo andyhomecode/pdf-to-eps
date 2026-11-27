@@ -507,6 +507,9 @@ MARKERS = ("[CENTER]", "[LEFT]", "[RIGHT]", "[B]", "[U]", "[CUT]")
 PAGE_NUMBER = re.compile(r"^(page\s*)?\d{1,4}(\s*(of|/)\s*\d{1,4})?$", re.I)
 RULE = re.compile(r"^([-_=*~.]\s?){3,}$")
 BULLET = re.compile(r"^([*\u2022\u25cf\u25cb\u25a0\u25aa\u25e6\u2023\u2043\-\u2013]|\d{1,3}[.)]|[a-zA-Z][.)])\s+")
+# A list marker on its own, drawn apart from its item's text
+SENTENCE_END = re.compile(r"[.!?]['\"\u2019\u201d)\]]*$")
+LIST_MARKER = re.compile(BULLET.pattern[:-3] + "$")
 PRICE = re.compile(r"^(?P<label>.*?\S)\s*(?:\.{2,}|_{2,}|\s{3,})\s*"
                    r"(?P<value>[-+]?[$\u20ac\u00a3]?\s?[-\d][\d,]*(?:\.\d+)?)$")
 
@@ -691,12 +694,16 @@ def build_segments(runs: List[Run], page: int, first_line_id: int) -> List[Segme
         if not line:
             continue
         groups = [[line[0]]]
-        for r in line[1:]:
+        for i, r in enumerate(line[1:], 1):
             prev = groups[-1][-1]
             gap = r.left - (prev.left + prev.width)
+            # A list marker drawn on its own ("•", "1.") at the start of a line,
+            # as browsers and Notes draw lists, belongs with the indented text after it
+            marker = i == 1 and LIST_MARKER.match(prev.text.strip()) is not None \
+                and gap <= 6 * run_char_width(r)
             # A wide gap separates table columns or side-by-side text,
             # but a bullet belongs with the text after it
-            if not prev.bullet and gap > 2.0 * min(run_char_width(prev), run_char_width(r)):
+            if not (prev.bullet or marker) and gap > 2.0 * min(run_char_width(prev), run_char_width(r)):
                 groups.append([r])
             else:
                 groups[-1].append(r)
@@ -967,6 +974,11 @@ def split_paragraphs(block: Block) -> List[List[Segment]]:
     """Split a prose block where a line is short, starts a bullet, or is indented."""
     paras: List[List[Segment]] = []
     full_right = block.right
+    # Text wrapped to a width has several lines ending near that edge. When the
+    # longest line stands alone, far past the rest, the lines never wrapped (a
+    # note of one-line quotes), so a line that ends a sentence ends its paragraph.
+    rights = sorted(s.right for s in block.segs[:-1])
+    edge_known = len(rights) < 3 or rights[-1] - rights[-2] <= 6 * block.segs[0].char_width
     for s in block.segs:
         # A space is about half an average character in proportional fonts
         first_word = len(s.text.split(" ", 1)[0]) + 0.5
@@ -979,6 +991,7 @@ def split_paragraphs(block: Block) -> List[List[Segment]]:
                     or (BULLET.match(s.text) and not after_break)
                     or (not under_bullet and (
                         s.left - block.left > 1.5 * s.char_width
+                        or (not edge_known and SENTENCE_END.search(paras[-1][-1].text) is not None)
                         or full_right - paras[-1][-1].right > first_word * s.char_width)))
         if new_para:
             paras.append([s])

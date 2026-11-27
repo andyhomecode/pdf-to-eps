@@ -1,0 +1,50 @@
+%!PS
+% Source for list.pdf: a recipe on Letter paper with lists drawn the way
+% browsers and Notes draw them, each marker ("•", "1.") a separate piece of
+% text with a wide gap before the item's text. Short items used to print as
+% a row (marker left, text pushed right), and long ones as a paragraph with
+% the markers printed after it. One item wraps under its text. Last, a note
+% of one-line quotes, one much longer than the rest, which used to be joined
+% into a paragraph where the next quote's first word would have fit.
+% Rebuild with:
+%   ps2pdf tests/fixtures/list.ps tests/fixtures/list.pdf
+
+<< /PageSize [612 792] >> setpagedevice
+/body { /Helvetica findfont 13 scalefont setfont } def
+/Y 720 def
+/ln { /Y Y 18 sub def } def
+/item { 72 Y moveto (\267) show 90 Y moveto show ln } def
+/more { 90 Y moveto show ln } def
+/step { exch 72 Y moveto show 90 Y moveto show ln } def
+
+/Helvetica-Bold findfont 22 scalefont setfont
+72 Y moveto (Cranberry Relish) show /Y Y 32 sub def
+
+body
+72 Y moveto (Ingredients) show ln
+(12 oz fresh cranberries) item
+(1 small onion) item
+(1/2 cup sugar) item
+(2/3 cup sour cream) item
+(2 tablespoons horseradish) item
+/Y Y 10 sub def
+
+72 Y moveto (Steps) show ln
+(1.) (Grind the cranberries and onion together.) step
+(2.) (Add everything else and mix.) step
+(3.) (Freeze overnight, then thaw in the fridge.) step
+/Y Y 10 sub def
+
+72 Y moveto (Notes) show ln
+(It is shocking pink, and it tastes great with turkey, which is the whole) item
+(point of it, so make plenty.) more
+(Make it the day before, because it needs a night in the freezer.) item
+/Y Y 10 sub def
+(Overheard) 72 Y moveto show ln
+/q { 72 Y moveto show ln } def
+("Nobody wants to work anymore.") q
+("They just don't make things like they used to.") q
+("Whatever happened to common sense?") q
+("You can't even get a real person on the phone anymore.") q
+("That's how they get you.") q
+showpage
